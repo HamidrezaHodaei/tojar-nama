@@ -1,0 +1,417 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fullcalendar/react/skeleton.css";
+@import "@fullcalendar/react/themes/classic/theme.css" layer(components);
+@import "./themes/light.css";
+@import "./themes/dark.css";
+@import "./themes/authBgPattern.css";
+@import "./overrides/calendar.css";
+@import "./overrides/datepicker.css";
+@import "./overrides/lightbox.css";
+
+/* Custom breakpoints */
+@theme {
+  --breakpoint-xsm: 30rem; /* 480px */
+  --breakpoint-1xl: 87.5rem; /* 1400px */
+  --breakpoint-3xl: 109.375rem; /* 1750px */
+  --breakpoint-5xl: 125rem; /* 2000px */
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  background-color: var(--color-secondaryBg);
+}
+
+html {
+  scroll-padding-top: 100px;
+}
+
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Font switching via class toggle */
+body {
+  font-family: var(--font-outfit), sans-serif;
+  color: var(--color-primaryText);
+}
+
+body.font-alternative {
+  font-family: var(--font-open-sans), sans-serif;
+}
+
+/* Prevent Radix UI Select from hiding page scrollbar */
+[data-scroll-locked][data-scroll-locked] {
+  overflow-y: auto !important;
+  margin-right: 0 !important;
+}
+
+/* Main loader animation */
+
+@keyframes loader {
+  to {
+    opacity: 0.1;
+    transform: translateY(-1rem);
+  }
+}
+
+.animate-loader {
+  animation-name: loader;
+  animation-duration: 0.6s;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+@layer utilities {
+  .animation-delay-200 {
+    animation-delay: 0.2s;
+  }
+  .animation-delay-400 {
+    animation-delay: 0.4s;
+  }
+}
+
+.circle {
+  @apply w-4 h-4 my-12 mx-1 bg-loaderCircleBg rounded-full;
+}
+
+/* Submenu expand/collapse animation */
+.CollapsibleContent {
+  overflow: hidden;
+}
+
+.CollapsibleContent[data-state="open"] {
+  animation: submenuSlideDown 150ms ease-out;
+}
+
+.CollapsibleContent[data-state="closed"] {
+  animation: submenuSlideUp 150ms ease-out;
+}
+
+@keyframes submenuSlideDown {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+  }
+}
+
+@keyframes submenuSlideUp {
+  from {
+    height: var(--radix-collapsible-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+/* Navbar dropdown enter animation (translateZ(0) prevents sub-pixel shift from GPU layer switch) */
+@keyframes navbarDropdownEnter {
+  from {
+    opacity: 0;
+    transform: translateZ(0) scale(0.95) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateZ(0) scale(1) translateY(0);
+  }
+}
+
+.animate-navbar-dropdown {
+  animation: navbarDropdownEnter 150ms ease-out forwards;
+  transform: translateZ(0);
+}
+
+/* Font color for axis ticks in Recharts charts */
+.recharts-cartesian-axis-tick-value tspan,
+.recharts-polar-angle-axis-tick-value tspan,
+.recharts-cartesian-axis-tick text {
+  fill: var(--color-chartAxisText);
+}
+
+/* Global accessible focus styles - in @layer base so Tailwind utilities
+   (e.g. focus-visible:outline-offset-[-1px]) can override outline-offset per element */
+@layer base {
+  *:focus {
+    outline: none;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-focusVisibleBorder);
+    outline-offset: 2px;
+  }
+}
+
+/* Disable focus ring inside dropdowns/menus - use background highlight instead (higher specificity) */
+[role="menu"] :focus-visible,
+[role="listbox"] :focus-visible,
+[data-radix-collection-item]:focus-visible {
+  outline: none;
+}
+
+/* Focus ring on tabs */
+[role="tablist"] > [data-radix-collection-item]:focus-visible {
+  outline: 2px solid var(--color-focusVisibleBorder);
+  outline-offset: 2px;
+}
+
+/* Override Tailwind v4 transition utilities to exclude outline-color.
+   Tailwind v4 includes outline-color in transition/transition-colors by default,
+   which causes focus-visible outline to fade-in instead of appearing instantly. */
+.transition-transform-forced {
+  transition: transform 200ms ease !important;
+}
+
+/* Dialog container should never show focus ring (focus trap fallback target) */
+[role="dialog"]:focus-visible {
+  outline: none;
+}
+
+/* Hide native password reveal button (Edge/Chromium) - custom toggle is used instead */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+/* Inputs - subtle border focus instead of colored ring (consistent with Material, Chakra UI) */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--color-inputBorderFocus);
+}
+
+/* Overwrite autofill styles for inputs to ensure consistent appearance */
+:root {
+  --primary-text-color: var(--color-primaryText);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-background-clip: text;
+  box-shadow: inset 0 0 20px 20px rgb(255, 255, 255, 0.03);
+  -webkit-text-fill-color: var(--primary-text-color) !important;
+  @apply !bg-inputBg;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Class needed to display different colors for the content spinner */
+.contentSpinner {
+  @apply fill-primaryText;
+}
+
+.menuItemIcon svg {
+  @apply w-5 h-5 3xl:w-5.5 3xl:h-5.5;
+}
+
+.menuItemLogo svg {
+  @apply w-9 h-9 xl:w-8 xl:h-8 1xl:w-9 1xl:h-9 3xl:w-[2.45rem] 3xl:h-[2.45rem];
+  transform: rotate(0deg);
+}
+
+/* Custom Scrollbar */
+:root {
+  --scrollbar-thumb: var(--color-scrollbarThumb);
+  --scrollbar-bg: var(--color-scrollbarBg);
+}
+
+.dark {
+  --scrollbar-thumb: var(--color-scrollbarThumb);
+  --scrollbar-bg: var(--color-scrollbarBg);
+}
+
+* {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-bg);
+  scrollbar-width: thin;
+}
+
+/* Fallback for older WebKit browsers without standard scrollbar-width support */
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+.alternativeScrollbar {
+  --scrollbar-bg: var(--color-primaryBg);
+}
+
+/* Prevent stretching customer photo vertically */
+.customersTable img {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+/* Override Tailwind v4 transition/transition-colors to exclude outline-color,
+   preventing brief flash of white border on elements during keyboard navigation */
+@layer utilities {
+  .transition {
+    transition-property:
+      color,
+      background-color,
+      border-color,
+      text-decoration-color,
+      fill,
+      stroke,
+      --tw-gradient-from,
+      --tw-gradient-via,
+      --tw-gradient-to,
+      opacity,
+      box-shadow,
+      transform,
+      translate,
+      scale,
+      rotate,
+      filter,
+      -webkit-backdrop-filter,
+      backdrop-filter,
+      display,
+      content-visibility,
+      overlay,
+      pointer-events;
+    transition-timing-function: var(--default-transition-timing-function);
+    transition-duration: var(--default-transition-duration);
+  }
+
+  .transition-colors {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill,
+      stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
+    transition-timing-function: var(--default-transition-timing-function);
+    transition-duration: var(--default-transition-duration);
+  }
+}
+
+html[dir="rtl"] body, html[dir="rtl"] body * { font-family: "Vazirmatn Variable", sans-serif; }
+
+@media print {
+  nav, header, .no-print, button[aria-label] { display: none !important; }
+  main { padding: 0 !important; }
+  .report-card { break-inside: avoid; }
+}
+
+/* Design system */
+:root { --ui-accent: #12806f; --ui-soft: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
+.ui-card { background: var(--color-primaryBg); border: 1px solid var(--color-mainBorder); border-radius: 14px; padding: 1.25rem; min-width: 0; }
+.ui-h1 { font-size: 1.4rem; font-weight: 800; }
+.ui-h2 { font-size: 1rem; font-weight: 700; margin-bottom: .9rem; }
+.ui-muted { font-size: .85rem; color: var(--color-secondaryText); line-height: 1.8; }
+.ui-field { display: grid; gap: .35rem; align-content: start; font-size: .85rem; font-weight: 500; }
+.ui-input { width: 100%; min-height: 2.75rem; padding: .5rem .8rem; border: 1px solid var(--color-mainBorder); border-radius: 9px; background: var(--color-primaryBg); transition: border-color .15s, box-shadow .15s; }
+.ui-input:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-soft); }
+.ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.6rem; padding: 0 1.1rem; border: 1px solid var(--color-mainBorder); border-radius: 9px; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background .15s, filter .15s; }
+.ui-btn:hover { background: var(--ui-soft); }
+.ui-btn:disabled { opacity: .4; cursor: default; }
+.ui-primary, .ui-primary:hover { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+.ui-primary:hover { filter: brightness(1.1); }
+.ui-btn:focus-visible, .ui-choice:focus-within, .ui-step:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.ui-choice { display: flex; gap: .9rem; align-items: flex-start; padding: 1rem; border: 1.5px solid var(--color-mainBorder); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.ui-choice:hover { border-color: var(--ui-accent); }
+.ui-choice:has(:checked) { border-color: var(--ui-accent); background: var(--ui-soft); }
+.ui-choice .ui-tick { margin-inline-start: auto; visibility: hidden; color: var(--ui-accent); }
+.ui-choice:has(:checked) .ui-tick { visibility: visible; }
+.ui-step { display: flex; align-items: center; gap: .5rem; white-space: nowrap; padding: .6rem .2rem; border-bottom: 3px solid var(--color-mainBorder); width: 100%; font-size: .85rem; cursor: pointer; }
+.ui-step[data-state="done"] { border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent); }
+.ui-step[aria-current] { border-color: var(--ui-accent); color: var(--ui-accent); font-weight: 700; }
+.ui-table { width: 100%; font-size: .85rem; }
+.ui-table th { text-align: start; font-weight: 600; color: var(--color-secondaryText); padding: .65rem .75rem; white-space: nowrap; }
+.ui-table td { padding: .7rem .75rem; border-top: 1px solid var(--color-mainBorder); }
+.ui-table tbody tr:hover { background: var(--ui-soft); }
+.ui-alert { padding: .7rem .9rem; border-radius: 9px; font-size: .875rem; border: 1px solid; }
+.ui-error { color: #dc2626; background: #dc262614; }
+.ui-ok { color: var(--ui-accent); background: var(--ui-soft); }
+@media (max-width: 640px) {
+  .ui-stack thead { display: none; }
+  .ui-stack tr { display: block; border-top: 1px solid var(--color-mainBorder); padding: .5rem 0; }
+  .ui-stack td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .3rem .25rem; }
+  .ui-stack td::before { content: attr(data-label); color: var(--color-secondaryText); }
+}
+
+html[dir="rtl"] .ui-input, html[dir="rtl"] .ui-input[dir="ltr"] { text-align: right; }
+html[dir="rtl"] select.ui-input { appearance: none; padding-left: 2.2rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: 14px 50%, 19px 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.ui-input option { background: var(--color-primaryBg); color: var(--color-primaryText); }
+
+/* Tejarnama palette */
+:root { --color-primaryText: #16232e; --color-secondaryText: #4d5d6b; --color-primaryBg: #ffffff; --color-secondaryBg: #f3f5f7; --color-navigationBg: #ffffff; --color-mainBorder: #d8e0e6; --color-mainColor: #14606f; --ui-accent: #14606f; }
+.dark { --color-primaryText: #e6edf2; --color-secondaryText: #a9b8c4; --color-primaryBg: #16212b; --color-secondaryBg: #0f171f; --color-navigationBg: #131d26; --color-mainBorder: #2b3b48; --color-mainColor: #4fb0c2; --ui-accent: #2b8ea2; }
+.ui-primary, .ui-primary:hover { color: #fff; }
+.ui-panel { display: grid; gap: .75rem; padding: .9rem; border: 1px solid var(--color-mainBorder); border-radius: 12px; }
+.ui-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: 0 .9rem; border: 1px solid var(--color-mainBorder); border-radius: 999px; cursor: pointer; transition: background .15s, border-color .15s; }
+.ui-chip[hidden] { display: none; }
+.ui-chip:hover { border-color: var(--ui-accent); }
+.ui-chip:has(:checked) { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+.ui-chip:not(:has(:checked)) .ui-tick { display: none; }
+.ui-chip:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.ui-choice:has(:checked) { box-shadow: inset 0 0 0 1px var(--ui-accent); }
+.ui-choice .ui-tick { flex: none; }
+.ui-type { height: 100%; min-width: 0; flex-direction: column; align-items: center; text-align: center; position: relative; }
+.ui-type .ui-tick { position: absolute; top: .6rem; inset-inline-start: .6rem; margin: 0; }
+.ui-step { height: 100%; flex-direction: column; justify-content: center; gap: .15rem; white-space: normal; text-align: center; padding: .6rem .25rem; border: 1px solid var(--color-mainBorder); border-bottom-width: 3px; border-radius: 10px; background: var(--color-primaryBg); }
+.ui-step[aria-current] { border-color: var(--ui-accent); background: var(--ui-soft); }
+.ui-table td { vertical-align: top; line-height: 1.9; }
+textarea.ui-input { field-sizing: content; min-height: 7rem; max-height: 22rem; line-height: 1.9; }
+@media (min-width: 641px) { .ui-wide { min-width: 22rem; } .ui-mid { min-width: 14rem; font-weight: 600; } }
+.ui-wide, .ui-mid { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .ui-stack td.ui-wide, .ui-stack td.ui-mid { flex-direction: column; gap: .2rem; } }
+.ui-row { display: grid; grid-template-columns: minmax(8rem, 15rem) 1fr; gap: 1rem; padding: .6rem 1rem; line-height: 1.9; font-size: .875rem; }
+.ui-row:nth-child(even) { background: var(--ui-soft); }
+.ui-row dt { color: var(--color-secondaryText); }
+.ui-row dd { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 640px) { .ui-row { grid-template-columns: 1fr; gap: .1rem; } }
+.ui-record { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--color-mainBorder); border-radius: 12px; }
+.ui-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: .75rem; }
+.ui-details > div { min-width: 0; padding: .6rem .8rem; border-radius: 9px; background: var(--color-secondaryBg); }
+.ui-details dt { font-size: .75rem; color: var(--color-secondaryText); margin-bottom: .2rem; }
+.ui-details dd { font-weight: 600; font-size: .9rem; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
+.ui-company { display: flex; flex-direction: column; gap: .9rem; transition: border-color .15s; }
+.ui-company:hover { border-color: var(--ui-accent); }
+.ui-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-mainBorder); }
+.ui-badge-ok { border-color: transparent; background: var(--ui-soft); color: var(--color-mainColor); }
+.ui-badge-warn { border-color: transparent; background: #c08a2d22; color: #b7791f; }
+.ui-badge-off { border-color: transparent; background: #dc262618; color: #dc2626; }
+
+/* Navigation */
+.ui-nav { display: flex; align-items: center; min-height: 2.875rem; margin-bottom: .25rem; border-radius: 9px; font-size: .925rem; font-weight: 500; color: var(--color-secondaryText); border-inline-start: 3px solid transparent; transition: background-color .15s, color .15s, border-color .15s; }
+.ui-nav:hover { background: var(--ui-soft); color: var(--color-primaryText); }
+.ui-nav.is-active, .ui-tab.is-active { background: var(--ui-soft); color: var(--color-mainColor); font-weight: 700; }
+.ui-nav.is-active { border-inline-start-color: var(--color-mainColor); }
+.ui-nav svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; }
+.ui-nav-title { font-size: .75rem; font-weight: 700; color: var(--color-secondaryText); opacity: .75; padding-inline-start: .75rem; margin: .9rem 0 .35rem; }
+.ui-tab { min-height: 2.75rem; font-size: .95rem; border-color: transparent; }
+.ui-tab.is-active { border-color: color-mix(in srgb, var(--color-mainColor) 35%, transparent); }
+.ui-actions { zoom: 1.12; }
