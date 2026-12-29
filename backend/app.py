@@ -90,9 +90,16 @@ def logout():
 def columns(table):
     rows = run("SELECT column_name c, extra e FROM information_schema.columns "
                "WHERE table_schema=DATABASE() AND table_name=%s", [table]).fetchall()
-    return [r["c"] for r in rows], {r["c"] for r in rows
-                                    if r["c"] not in ("id", "created_at", "updated_at")
-                                    and "VIRTUAL GENERATED" not in r["e"] and "STORED GENERATED" not in r["e"]}
+    readable = [r["c"] for r in rows]
+    writable = {r["c"] for r in rows
+                if r["c"] not in ("id", "created_at", "updated_at")
+                and "VIRTUAL GENERATED" not in r["e"] and "STORED GENERATED" not in r["e"]}
+    # Keep historical production.idle_reason values in the database, but do not
+    # expose the retired field through the API or accept new writes to it.
+    if table == "production":
+        readable = [name for name in readable if name != "idle_reason"]
+        writable.discard("idle_reason")
+    return readable, writable
 
 
 def audit(table, action, data):
@@ -125,7 +132,8 @@ def collection(table):
             args += [q, q]
         page = max(request.args.get("page", 1, type=int), 1)
         order = "id DESC" if "id" in readable else "year DESC"
-        return jsonify(run(f"SELECT * FROM {table} WHERE {' AND '.join(where)} "
+        selected = ",".join(f"`{name}`" for name in readable)
+        return jsonify(run(f"SELECT {selected} FROM {table} WHERE {' AND '.join(where)} "
                            f"ORDER BY {order} LIMIT %s OFFSET %s", args + [(size := 1000 if table == "industries" else 50), (page - 1) * size]).fetchall())
     return save(table, writable)
 
@@ -166,6 +174,25 @@ def save(table, writable, old=None):
         return fail("تأیید فقط توسط مدیر انجام می‌شود", 403)
     if table == "companies" and "industry" in body and not (isinstance(body["industry"], list) and body["industry"]):
         return fail("حداقل یک صنعت انتخاب کنید", 422)
+    if table == "export_plans":
+        period = body.get("period", (old or {}).get("period", "legacy"))
+        period_fields = {
+            "legacy": {"company_id", "period", "proposal", "potential_products", "target_markets", "entry_barriers",
+                       "capacity_actions", "finance_needs", "infra_needs", "gov_support", "expected_growth", "priority", "expert_note"},
+            "war": {"company_id", "period", "war_actions", "war_products", "war_markets", "war_disruptions",
+                    "war_logistics", "war_supply_actions", "war_finance_needs", "war_support", "war_expected_exports",
+                    "war_priority", "war_timeline", "war_expert_note"},
+            "post_war": {"company_id", "period", "postwar_proposal", "postwar_products", "postwar_target_markets",
+                         "postwar_market_requirements", "postwar_capacity_actions", "postwar_distribution",
+                         "postwar_finance_needs", "postwar_infra_needs", "postwar_gov_support", "postwar_expected_growth",
+                         "postwar_priority", "postwar_timeline", "postwar_expert_note"},
+        }
+        if period not in period_fields or set(body) - period_fields.get(period, set()):
+            return fail("فیلدهای ارسالی با دسته انتخاب‌شده مطابقت ندارد", 422)
+        if period == "war" and not str(body.get("war_actions") or "").strip():
+            return fail("اقدامات فوری و کوتاه‌مدت را وارد کنید", 422)
+        if period == "post_war" and not str(body.get("postwar_proposal") or "").strip():
+            return fail("برنامه پیشنهادی توسعه صادرات پس از جنگ را وارد کنید", 422)
     if table == "industries" and old and body.get("name"):
         for c in run("SELECT id,industry FROM companies").fetchall():
             names = json.loads(c["industry"])

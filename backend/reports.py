@@ -55,8 +55,6 @@ def build(company):
         sec("ظرفیت صادراتی استفاده‌نشده (رتبه‌بندی)", ["شرکت", "محصول", "سال", "واحد", "استفاده‌نشده"], q(
             f"SELECT c.name company,p.name,t.year,p.unit,t.export_allocatable-COALESCE((SELECT SUM(e.volume) FROM {EXP} e WHERE e.product_id=p.id AND e.year=t.year),0) v "
             f"FROM production t {pj} WHERE {{f}} HAVING v>0 ORDER BY v DESC LIMIT 30")),
-        sec("دلایل عدم بهره‌برداری", ["علت", "تعداد"], q(
-            f"SELECT t.idle_reason,COUNT(*) n FROM production t {pj} WHERE {{f}} AND t.idle_reason<>'' GROUP BY t.idle_reason ORDER BY n DESC LIMIT 10"), [1]),
         sec("مشکلات به تفکیک دسته‌بندی", ["ماهیت", "تعداد"], q(
             "SELECT t.nature,COUNT(*) n FROM problems t JOIN companies c ON c.id=t.company_id WHERE {f} GROUP BY t.nature ORDER BY n DESC"), [1]),
         sec("مشکلات به تفکیک دستگاه", ["دستگاه اصلی", "موارد باز"], response),

@@ -10,6 +10,7 @@ import { Check, CircleCheck, Factory, Inbox, Store } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 import { mainCountries, otherCountries } from "@/config/countries";
+import { exportPlanPeriods, type ExportPlanPeriod } from "@/config/exportPlans";
 import { Field, records } from "@/config/records";
 import { Link } from "@/i18n/navigation";
 
@@ -28,13 +29,26 @@ const groups: [string, string[]][] = [
   ["فعالیت", ["industry", "status", "is_producer", "is_trader"]],
 ];
 
-export const RecordsView = ({ module, company, preview }: { module: string; company?: string; preview?: boolean }) => {
-  const { title } = records[module];
-  const fields = useMemo(
-    () => records[module].fields.filter((f) => !company || f.k !== "company_id"),
-    [module, company],
-  );
-  const scope = company ? `${module === "companies" ? "id" : "company_id"}=${company}` : "";
+export const RecordsView = ({ module, company, preview }: {
+  module: string;
+  company?: string;
+  preview?: boolean;
+}) => {
+  const title = records[module].title;
+  const [exportPlanPeriod, setExportPlanPeriod] = useState<ExportPlanPeriod | "legacy" | "">("");
+  const fields = useMemo(() => {
+    const configured = module !== "export_plans"
+      ? records[module].fields
+      : exportPlanPeriod === "legacy"
+        ? records.export_plans.fields
+        : exportPlanPeriod
+          ? exportPlanPeriods[exportPlanPeriod].fields
+          : [];
+    return configured.filter((f) => !company || f.k !== "company_id");
+  }, [module, company, exportPlanPeriod]);
+  const scope = [
+    company ? `${module === "companies" ? "id" : "company_id"}=${company}` : "",
+  ].filter(Boolean).join("&");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Row[]>([]);
   const [refs, setRefs] = useState<Record<string, Row[]>>({});
@@ -86,6 +100,10 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
     if (url !== "login") for (const f of fields) if (f.t === "check") body[f.k] = f.k in body;
     if (company && url === module && records[module].fields.some((f) => f.k === "company_id"))
       body.company_id = company;
+    if (module === "export_plans" && url === module && !body.period) {
+      setError("ابتدا دوره توسعه صادرات را انتخاب کنید.");
+      return;
+    }
     const editing = url === module ? edit : null;
     if (editing) for (const f of fields) if (!(f.k in body)) body[f.k] = null;
     for (const k of ["founded", "started", "date", "received"])
@@ -113,6 +131,7 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
     if (res.ok) {
       form.reset();
       setDraft({});
+      if (module === "export_plans") setExportPlanPeriod("");
       setEdit(null);
       setOpen(false);
       await load();
@@ -121,7 +140,11 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
 
   const startEdit = (row: Row) => {
     setEdit(row);
-    setDraft({ province: String(row.province ?? "") });
+    setExportPlanPeriod(module === "export_plans" ? String(row.period ?? "legacy") as ExportPlanPeriod | "legacy" : "");
+    setDraft({
+      province: String(row.province ?? ""),
+      ...(module === "export_plans" ? { period: String(row.period ?? "legacy") } : {}),
+    });
     setOpen(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -271,6 +294,16 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
     );
 
   const grouped = module === "companies" ? groups : [["", fields.map((f) => f.k)] as [string, string[]]];
+  const fieldsForExportRow = (row: Row): Field[] => {
+    if (row.period === "war") return exportPlanPeriods.war.fields;
+    if (row.period === "post_war") return exportPlanPeriods.post_war.fields;
+    return records.export_plans.fields;
+  };
+  const exportPeriodTitle = (row: Row) => row.period === "war"
+    ? exportPlanPeriods.war.title
+    : row.period === "post_war"
+      ? exportPlanPeriods.post_war.title
+      : "سابقه ثبت‌شده پیش از دسته‌بندی";
   const cell = (row: Row, f: Field) => {
     if (f.t === "unit") return refs.products?.find((r) => r.id === row.product_id)?.unit ?? "—";
     if (f.t === "chips") return oldKinds[String(row[f.k])] ?? row[f.k];
@@ -294,7 +327,11 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={company ? "ui-h2 !mb-0" : "ui-h1"}>{title}</h1>
         <button type="button" hidden={single || preview} className="ui-btn ui-primary" aria-expanded={open} onClick={() => {
-          setEdit(null);
+          if (!open) {
+            setEdit(null);
+            setDraft({});
+            if (module === "export_plans") setExportPlanPeriod("");
+          }
           setOpen(!open);
         }}>
           {open ? "بستن فرم" : "ثبت مورد جدید"}
@@ -307,6 +344,32 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
         onChange={(e) => setDraft(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>)}
         className="ui-card"
       >
+        {module === "export_plans" && (
+          <label className="ui-field mb-5 block max-w-xl">
+            <span>دوره توسعه صادرات <span className="text-red-500">*</span></span>
+            <select
+              name="period"
+              required
+              className="ui-input"
+              value={exportPlanPeriod}
+              disabled={!!edit}
+              onChange={(e) => {
+                const value = e.target.value as ExportPlanPeriod | "";
+                setExportPlanPeriod(value);
+                setDraft((current) => ({ ...current, period: value }));
+              }}
+            >
+              <option value="">انتخاب دوره توسعه صادرات</option>
+              <option value="war">توسعه صادرات در دوران جنگ</option>
+              <option value="post_war">توسعه صادرات در دوران پس از جنگ</option>
+              {edit && exportPlanPeriod === "legacy" && <option value="legacy">سابقه ثبت‌شده پیشین</option>}
+            </select>
+            {edit && <input type="hidden" name="period" value={exportPlanPeriod} />}
+          </label>
+        )}
+        {module === "export_plans" && !exportPlanPeriod && (
+          <p className="ui-muted mb-4">برای نمایش فیلدهای مرتبط، یکی از دو دوره را انتخاب کنید.</p>
+        )}
         {grouped.map(([heading, keys]) => (
           <fieldset key={heading} className="mb-6">
             {heading && <legend className="ui-h2">{heading}</legend>}
@@ -348,6 +411,31 @@ export const RecordsView = ({ module, company, preview }: { module: string; comp
           </div>
         ) : list_ ? (
           <CompanyList rows={rows} onEdit={startEdit} onDelete={remove} />
+        ) : module === "export_plans" ? (
+          <div className="grid gap-4 p-2">
+            {rows.map((row, n) => {
+              const rowFields = fieldsForExportRow(row).filter((f) => f.k !== "company_id");
+              return (
+                <article key={row.id} className="ui-record">
+                  <header className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold">{exportPeriodTitle(row)}</h3>
+                      <p className="ui-muted">مورد {(n + 1).toLocaleString("fa-IR")}</p>
+                    </div>
+                    {actions(row)}
+                  </header>
+                  <dl className="ui-details">
+                    {rowFields.map((f) => (
+                      <div key={f.k} className={f.t === "long" ? "col-span-full" : undefined}>
+                        <dt>{f.l}</dt>
+                        <dd><bdi>{cell(row, f)}</bdi></dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              );
+            })}
+          </div>
         ) : company ? (
             <div className="grid gap-4 p-2">
               {rows.map((row, n) => (

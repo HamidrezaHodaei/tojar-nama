@@ -2,13 +2,10 @@ import Link from "next/link";
 
 import { CheckIcon } from "@/assets/icons/CheckIcon";
 import { GithubIcon } from "@/assets/icons/GithubIcon";
-import { HistoryIcon } from "@/assets/icons/HistoryIcon";
-import { InfoIcon } from "@/assets/icons/InfoIcon";
 import { LanguageIcon } from "@/assets/icons/LanguageIcon";
 import { LogoutIcon } from "@/assets/icons/LogoutIcon";
 import { PaletteIcon } from "@/assets/icons/PaletteIcon";
 import { SettingsIcon } from "@/assets/icons/SettingsIcon";
-import { UsersIcon } from "@/assets/icons/UsersIcon";
 import { Link as NavigationLink } from "@/i18n/navigation";
 
 import { UserMenuDropdownProps } from "../types";
@@ -36,88 +33,12 @@ export const UserMenuDropdown = ({
       onKeyDown={handleMenuKeyDown}
       className="absolute end-2 text-sm xl:end-0 top-10 xl:top-11 mt-2 w-54 border border-inputBorder bg-dropdownBg text-primaryText placeholder-secondaryText rounded-md shadow animate-navbar-dropdown"
     >
-      {/* About */}
-      <div
-        tabIndex={-1}
-        role="menuitem"
-        className="px-4 py-2 pe-5 ps-4 flex hover:bg-dropdownBgHover cursor-pointer focus-visible:bg-dropdownBgHover"
-        onPointerDown={() => {
-          suppressTooltipRef.current = true;
-        }}
-        onClick={() => {
-          userDropdown.close();
-          modalActions.showAbout();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            userDropdown.close();
-            modalActions.showAbout();
-          }
-        }}
-      >
-        <div className="w-5 flex justify-center items-center text-grayIcon me-[0.8rem]">
-          <InfoIcon />
-        </div>
-        <span>{t("about")}</span>
-      </div>
-
-      {/* Changelog */}
-      <div
-        tabIndex={-1}
-        role="menuitem"
-        className="px-4 py-2 pe-5 ps-4 flex hover:bg-dropdownBgHover cursor-pointer focus-visible:bg-dropdownBgHover"
-        onPointerDown={() => {
-          suppressTooltipRef.current = true;
-        }}
-        onClick={() => {
-          userDropdown.close();
-          modalActions.showChangelog();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            userDropdown.close();
-            modalActions.showChangelog();
-          }
-        }}
-      >
-        <div className="w-5 flex justify-center items-center text-grayIcon me-[0.8rem]">
-          <HistoryIcon />
-        </div>
-        <span>{t("changelog")}</span>
-      </div>
-
-      {/* Contributing */}
-      <div
-        tabIndex={-1}
-        role="menuitem"
-        className="px-4 py-2 pe-5 ps-4 flex hover:bg-dropdownBgHover cursor-pointer focus-visible:bg-dropdownBgHover"
-        onPointerDown={() => {
-          suppressTooltipRef.current = true;
-        }}
-        onClick={() => {
-          userDropdown.close();
-          modalActions.showContributing();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            userDropdown.close();
-            modalActions.showContributing();
-          }
-        }}
-      >
-        <div className="w-5 flex justify-center items-center text-grayIcon me-[0.8rem] stroke-grayIcon fill-grayIcon">
-          <UsersIcon />
-        </div>
-        <span>{t("contributing")}</span>
-      </div>
-
       {/* GitHub */}
       <Link
-        href="https://github.com/nellavio/nellavio"
+        href="https://github.com/HamidrezaHodaei"
         target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => userDropdown.close()}
         className="px-4 py-2 pe-5 ps-4 flex hover:bg-dropdownBgHover cursor-pointer focus-visible:bg-dropdownBgHover"
         role="menuitem"
         tabIndex={-1}
@@ -125,7 +46,7 @@ export const UserMenuDropdown = ({
         <div className="w-5 flex justify-center items-center text-grayIcon me-[0.8rem] stroke-grayIcon fill-grayIcon">
           <GithubIcon />
         </div>
-        <span>{t("githubRepository")}</span>
+        <span>{t("githubProfile")}</span>
       </Link>
 
       {/* Divider */}
